@@ -53,11 +53,11 @@ bool git_net_hostname_matches_cert(
 			return *hostname ? false : true;
 
 		if (c == '*') {
-			c = *pattern;
+			c = git__tolower(*pattern);
 
-			/* '*' at the end matches everything left */
+			/* '*' at the end matches the rest of the label only */
 			if (c == '\0')
-				return true;
+				return strchr(hostname, '.') == NULL;
 
 			/*
 			 * We've found a pattern, so move towards the
@@ -65,11 +65,11 @@ bool git_net_hostname_matches_cert(
 			 * specially because wildcards aren't allowed
 			 * to cross subdomains.
 			 */
-			while(*hostname) {
+			while (*hostname) {
 				char h = git__tolower(*hostname);
 
-				if (h == c)
-					return git_net_hostname_matches_cert(hostname++, pattern);
+				if (h == c && git_net_hostname_matches_cert(hostname, pattern))
+					return true;
 				else if (h == '.')
 					return git_net_hostname_matches_cert(hostname, pattern);
 
